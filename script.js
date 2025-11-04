@@ -1,59 +1,67 @@
-// script.js
-const input = document.getElementById("todo-input");
-const addBtn = document.getElementById("add-task-btn");
-const list = document.getElementById("todo-list");
+document.addEventListener("DOMContentLoaded", () => {
+  const taskInput = document.getElementById("todo-input");
+  const taskButton = document.getElementById("add-task-btn");
+  const taskList = document.getElementById("todo-list");
 
-let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  let tasks = JSON.parse(localStorage.getItem("Tasks")) || [];
 
-// Render tasks on page load
-renderTasks();
+  // Load and render all saved tasks
+  for (let i = 0; i < tasks.length; i++) {
+    renderTask(tasks[i]);
+  }
 
-addBtn.addEventListener("click", addTask);
+  // Add new task
+  taskButton.addEventListener("click", function () {
+    const taskText = taskInput.value.trim();
+    if (taskText === "") return;
 
-function addTask() {
-  const text = input.value.trim();
-  if (text === "") return;
-  const newTask = { text, completed: false };
-  tasks.push(newTask);
-  saveTasks();
-  renderTasks();
-  input.value = "";
-}
+    const newTask = {
+      id: Date.now(),
+      text: taskText,
+      completed: false,
+    };
 
-function renderTasks() {
-  list.innerHTML = "";
-  tasks.forEach((task, index) => {
+    tasks.push(newTask);
+    saveTasks();
+    renderTask(newTask); // show immediately
+    taskInput.value = "";
+  });
+
+  // Function to render task
+  function renderTask(task) {
     const li = document.createElement("li");
+    li.setAttribute("data-id", task.id);
     li.innerHTML = `
-      <span class="task ${task.completed ? "completed" : ""}">${
-      task.text
-    }</span>
+      <span>${task.text}</span>
       <button class="delete-btn">Delete</button>
     `;
-    // Toggle completion
-    li.querySelector(".task").addEventListener("click", () =>
-      toggleTask(index)
-    );
-    // Delete task
-    li.querySelector(".delete-btn").addEventListener("click", () =>
-      deleteTask(index)
-    );
-    list.appendChild(li);
-  });
-}
 
-function toggleTask(index) {
-  tasks[index].completed = !tasks[index].completed;
-  saveTasks();
-  renderTasks();
-}
+    // Add class if completed
+    if (task.completed) {
+      li.classList.add("completed");
+    }
 
-function deleteTask(index) {
-  tasks.splice(index, 1);
-  saveTasks();
-  renderTasks();
-}
+    // Toggle completion on click
+    li.addEventListener("click", (e) => {
+      if (e.target.tagName === "BUTTON") return; // ignore delete clicks
+      task.completed = !task.completed;
+      li.classList.toggle("completed");
+      saveTasks();
+    });
 
-function saveTasks() {
-  localStorage.setItem("tasks", JSON.stringify(tasks));
-}
+    // Handle delete button
+    li.querySelector(".delete-btn").addEventListener("click", (e) => {
+      e.stopPropagation(); // stop bubbling to li
+      tasks = tasks.filter((t) => t.id !== task.id); // remove from array
+      li.remove(); // remove from DOM
+      saveTasks(); // update localStorage
+    });
+
+    taskList.appendChild(li);
+  }
+
+  // Save tasks to localStorage
+  function saveTasks() {
+    localStorage.setItem("Tasks", JSON.stringify(tasks));
+  }
+});
